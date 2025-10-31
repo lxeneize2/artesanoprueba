@@ -1,0 +1,122 @@
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 h-full items-start">
+
+  <!-- Left Panel: Weekly Breakdown -->
+  <div class="bg-white p-8 rounded-lg shadow-md lg:col-span-7">
+    <h2 class="text-2xl font-bold text-amber-900 mb-6">Historial Semanal de Pedidos</h2>
+    
+    @if (!weeklyData().length) {
+      <div class="text-center py-10 px-4 bg-stone-50 rounded-md">
+        <p class="text-stone-600">No hay pedidos completados en el historial.</p>
+      </div>
+    } @else {
+      <div class="space-y-3">
+        @for (week of weeklyData(); track week.weekKey) {
+          <div class="border border-stone-200 rounded-lg overflow-hidden">
+            <button (click)="toggleWeek(week.weekKey)" class="w-full flex justify-between items-center p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left">
+              <div>
+                <span class="font-semibold text-stone-800">{{ week.label }}</span>
+                <span class="block text-sm text-green-700 font-bold">Total: ${{ formatPrice(week.totalRevenue) }}</span>
+              </div>
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-stone-500 transition-transform" [class.rotate-180]="expandedWeeks().has(week.weekKey)" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+            </button>
+            
+            @if(expandedWeeks().has(week.weekKey)) {
+              <div class="divide-y divide-stone-200">
+                @for(order of week.orders; track order.id) {
+                  <div class="p-4 space-y-2">
+                    <div class="flex justify-between items-start">
+                      <div>
+                        <p class="font-bold text-amber-900">{{ order.customerName }}</p>
+                        <p class="text-sm text-stone-500">{{ order.customerPhone }}</p>
+                      </div>
+                      <div class="text-right text-sm flex items-center gap-2">
+                        <button (click)="revertOrder(order)" class="p-1 text-stone-400 hover:text-amber-600 transition-colors" aria-label="Deshacer pedido">
+                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>
+                        </button>
+                        <div>
+                          <p class="font-semibold text-stone-700">Entregado: {{ formatDate(order.deliveryDate) }}</p>
+                          <p class="text-stone-500">{{ order.deliveryTimeStart }} - {{ order.deliveryTimeEnd }}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <ul class="text-sm space-y-1 pt-1">
+                      @for(product of order.products; track product.recipeId) {
+                        <li class="flex justify-between items-center text-stone-800">
+                          <span>{{ product.quantity }}x {{ product.name }}</span>
+                          <span class="font-medium text-stone-600">${{ formatPrice(product.price * product.quantity) }}</span>
+                        </li>
+                      }
+                    </ul>
+                     <p class="text-right font-bold text-amber-800 pt-1">Total: ${{ formatPrice(order.total) }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Right Panel: Monthly Summary -->
+  <div class="bg-white p-8 rounded-lg shadow-md lg:col-span-5">
+    <h2 class="text-2xl font-bold text-amber-900 mb-6">Resumen Mensual</h2>
+    
+     @if (!monthlyData().length) {
+      <div class="text-center py-10 px-4 bg-stone-50 rounded-md">
+        <p class="text-stone-600">Sin datos para mostrar.</p>
+      </div>
+    } @else {
+      <div class="space-y-3">
+        @for (month of monthlyData(); track month.monthKey) {
+          <div class="border border-stone-200 rounded-lg overflow-hidden">
+            <button (click)="toggleMonth(month.monthKey)" class="w-full flex justify-between items-center p-4 bg-stone-50 hover:bg-stone-100 transition-colors text-left">
+              <span class="font-semibold text-stone-800">{{ month.label }}</span>
+               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-stone-500 transition-transform" [class.rotate-180]="expandedMonths().has(month.monthKey)" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+            </button>
+            
+            @if(expandedMonths().has(month.monthKey)) {
+              <div class="p-4 space-y-4">
+                <!-- Production -->
+                <div>
+                  <h4 class="font-semibold text-stone-700 mb-2 border-b pb-1">Producción</h4>
+                  <ul class="text-sm space-y-1 text-stone-600">
+                    @for(item of month.productCounts; track item.name) {
+                      <li class="flex justify-between">
+                        <span>{{ item.name }}</span>
+                        <span class="font-medium">{{ item.quantity }} un.</span>
+                      </li>
+                    }
+                  </ul>
+                  <div class="flex justify-between text-sm font-bold text-stone-800 mt-2 pt-2 border-t">
+                    <span>Total Pedidos</span>
+                    <span>{{ month.totalOrders }}</span>
+                  </div>
+                </div>
+                <!-- Finances -->
+                <div>
+                  <h4 class="font-semibold text-stone-700 mb-2 border-b pb-1">Finanzas</h4>
+                   <ul class="text-sm space-y-1 text-stone-600">
+                      <li class="flex justify-between">
+                        <span>Facturado</span>
+                        <span class="font-medium text-green-700">+ ${{ formatPrice(month.totalRevenue) }}</span>
+                      </li>
+                      <li class="flex justify-between">
+                        <span>Costo Mercadería</span>
+                        <span class="font-medium text-red-700">- ${{ formatPrice(month.totalCost) }}</span>
+                      </li>
+                    </ul>
+                    <div class="flex justify-between text-base font-bold text-amber-900 mt-2 pt-2 border-t">
+                      <span>Ganancia</span>
+                      <span>${{ formatPrice(month.totalProfit) }}</span>
+                    </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+</div>

@@ -1,0 +1,32 @@
+.carousel-images {
+  display: flex;
+  transition: transform 0.5s ease-in-out;
+}
+
+.carousel-btn {
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+/* Show buttons when hovering over the parent container (.group) */
+.group:hover .carousel-btn {
+  opacity: 1;
+}
+
+/* Animation for fade-in */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Animation for scale-in */
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.animate-scale-in {
+  animation: scaleIn 0.3s ease-out forwards;
+}

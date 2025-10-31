@@ -1,0 +1,77 @@
+.perspective {
+  perspective: 1000px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden; /* Safari */
+}
+
+/* Order completed animation */
+.card-face-front::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #f0fdf4; /* Tailwind green-50 */
+  transform: scale(0);
+  transform-origin: center;
+  transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  z-index: 0; /* Behind the content */
+  border-radius: 0.5rem; /* Match parent's border-radius */
+}
+
+.order-completed.card-face-front::after {
+  transform: scale(1);
+}
+
+.order-completed {
+  border-color: #4ade80; /* Tailwind green-400 */
+}
+
+.order-completed-back {
+    background-color: #f0fdf4; /* Tailwind green-50 */
+    border-color: #bbf7d0; /* Tailwind green-200 */
+    transition: background-color 0.5s ease-in-out, border-color 0.5s ease-in-out;
+}
+
+
+/* --- Definitive Fix for Back Face Click Bug --- */
+/* This ensures only the visible face of the card receives clicks by toggling pointer-events. */
+.card-face-back {
+  pointer-events: none;
+}
+
+.rotate-y-180 .card-face-front {
+  pointer-events: none;
+}
+.rotate-y-180 .card-face-back {
+  pointer-events: auto;
+}
+
+/* --- Pop and Fade Animation on Complete --- */
+@keyframes popAndFade {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+.order-completing {
+  animation: popAndFade 0.5s ease-in-out forwards;
+}

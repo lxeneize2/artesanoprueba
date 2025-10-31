@@ -1,0 +1,220 @@
+<div class="grid grid-cols-1 md:grid-cols-12 gap-12 h-full md:items-start">
+
+  <!-- Left Panel: Form for adding/editing recipes -->
+  <div class="bg-white p-8 rounded-lg shadow-md md:col-span-5">
+    <h2 class="text-2xl font-bold text-amber-900 mb-6">
+      {{ editingRecipeId() ? 'Editar Receta' : 'Crear Receta' }}
+    </h2>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-stone-200 mb-6">
+      <button (click)="currentTab.set('info')" 
+              [class]="'px-4 py-2 text-sm font-medium transition-colors ' + (currentTab() === 'info' ? 'border-b-2 border-amber-800 text-amber-800' : 'text-stone-500 hover:text-stone-700')">
+        1. Info & Ingredientes
+      </button>
+      <button (click)="currentTab.set('details')" 
+              [class]="'px-4 py-2 text-sm font-medium transition-colors ' + (currentTab() === 'details' ? 'border-b-2 border-amber-800 text-amber-800' : 'text-stone-500 hover:text-stone-700')">
+        2. Detalles y Pasos
+      </button>
+    </div>
+
+    <form [formGroup]="recipeForm" class="space-y-6">
+      
+      <!-- Tab 1: Info & Ingredients -->
+      @if (currentTab() === 'info') {
+        <div class="space-y-6">
+          <div>
+            <label for="recipeName" class="block text-sm font-medium text-stone-700">Nombre de la Receta</label>
+            <input type="text" id="recipeName" formControlName="name" class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+          </div>
+          <div>
+            <label for="recipePrice" class="block text-sm font-medium text-stone-700">Precio de Venta ($)</label>
+            <input type="number" id="recipePrice" formControlName="price" class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+          </div>
+          
+          <hr class="border-stone-200">
+
+          <!-- Ingredient Search -->
+          <div>
+            <label for="materialSearch" class="block text-sm font-medium text-stone-700">Añadir Ingrediente</label>
+            <div class="relative">
+              <input type="text" 
+                     id="materialSearch" 
+                     [value]="searchTerm()"
+                     (input)="onSearchTermChange($event)"
+                     (focus)="searchFocused.set(true)"
+                     (blur)="onSearchBlur()"
+                     placeholder="Buscar material..." 
+                     autocomplete="off"
+                     class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+              
+              @if (filteredMaterials().length > 0 && !selectedMaterial()) {
+                <ul class="absolute z-10 w-full bg-white border border-stone-200 rounded-md shadow-lg mt-1 max-h-48 overflow-y-auto">
+                  @for(material of filteredMaterials(); track material.id) {
+                    <li (click)="selectMaterial(material)" class="px-4 py-2 text-sm text-stone-800 hover:bg-amber-50 cursor-pointer">
+                      {{ material.name }}
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+            @if(selectedMaterial()) {
+              <div class="mt-4 flex items-center gap-4 p-4 bg-stone-100 rounded-md">
+                <div class="flex-grow">
+                  <label for="grams" class="block text-xs font-medium text-stone-600">Gramos para {{selectedMaterial()?.name}}</label>
+                   <input #gramsInput type="number" id="grams" [(ngModel)]="ingredientGrams" [ngModelOptions]="{standalone: true}" (keydown.enter)="addIngredient(); $event.preventDefault()" min="1" placeholder="Ej: 150" class="mt-1 block w-full px-4 py-2 bg-white border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+                </div>
+                <button type="button" (click)="addIngredient()" class="mt-5 px-4 py-2 text-sm font-semibold text-white bg-amber-800 rounded-md hover:bg-amber-900 transition-colors">Añadir</button>
+              </div>
+            }
+          </div>
+
+          <!-- Ingredient List -->
+          <div formArrayName="ingredients" class="space-y-3">
+             <h3 class="text-md font-semibold text-stone-800 pt-2">Ingredientes Añadidos</h3>
+             @if(!ingredients.controls.length) {
+                <p class="text-sm text-stone-500 bg-stone-50 p-4 rounded-md text-center">Aún no has añadido ingredientes.</p>
+             } @else {
+              <ul class="divide-y divide-stone-200 border-t border-b border-stone-200">
+                @for (ingControl of ingredients.controls; track $index) {
+                  <li [formGroupName]="$index" class="flex justify-between items-center py-2 px-1">
+                    <span class="text-sm text-stone-800">{{ ingControl.value.name }}</span>
+                    <div class="flex items-center gap-4">
+                      <span class="text-sm text-stone-600">{{ ingControl.value.grams }} gr</span>
+                      <button type="button" (click)="removeIngredient($index)" class="text-red-500 hover:text-red-700" title="Eliminar ingrediente">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+             }
+             <div class="flex justify-end items-center pt-2">
+                <span class="text-sm font-medium text-stone-600">Costo Total:</span>
+                <span class="text-lg font-bold text-amber-900 ml-2">${{ formatPrice(totalCost()) }}</span>
+             </div>
+          </div>
+          
+          <div class="flex justify-end pt-2">
+            <button type="button" (click)="nextTab()" [disabled]="!recipeForm.get('name')?.valid || !recipeForm.get('price')?.valid || ingredients.length === 0" class="flex items-center gap-2 px-6 py-2 text-sm font-semibold text-white bg-amber-800 rounded-md shadow-md hover:bg-amber-900 disabled:!bg-stone-400 disabled:!cursor-not-allowed transition-all">
+              Siguiente
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Tab 2: Details & Steps -->
+      @if (currentTab() === 'details') {
+        <div class="space-y-6">
+          <div>
+            <label for="description" class="block text-sm font-medium text-stone-700">Descripción</label>
+            <textarea id="description" formControlName="description" rows="4" class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900"></textarea>
+          </div>
+
+          <!-- Photo URLs -->
+          <div formArrayName="photoUrls" class="space-y-3">
+            <h3 class="text-md font-semibold text-stone-800">Fotos (URLs)</h3>
+            @for(photoControl of photoUrls.controls; track $index) {
+              <div class="flex items-center gap-2">
+                <input type="url" [formControlName]="$index" placeholder="https://example.com/image.jpg" class="flex-grow mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm sm:text-sm text-stone-900">
+                <button type="button" (click)="removePhotoUrl($index)" class="text-red-500 hover:text-red-700" title="Eliminar URL">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
+                </button>
+              </div>
+            }
+            <button type="button" (click)="addPhotoUrl()" class="text-sm text-amber-800 font-semibold hover:text-amber-900">+ Añadir otra foto</button>
+          </div>
+
+          <!-- Steps -->
+          <div formArrayName="steps" class="space-y-4">
+            <h3 class="text-md font-semibold text-stone-800">Pasos de la Receta</h3>
+             @for(stepGroup of steps.controls; track $index) {
+                <div [formGroupName]="$index" class="p-4 bg-stone-50 rounded-md border border-stone-200 space-y-2 relative">
+                  <label class="block text-xs font-bold text-stone-500">Paso {{ $index + 1 }}</label>
+                  <textarea formControlName="description" placeholder="Descripción del paso" rows="2" class="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-md text-stone-900 shadow-sm focus:ring-amber-800 focus:border-amber-800"></textarea>
+                  <div class="flex items-center gap-2">
+                    <input type="number" formControlName="hours" placeholder="Horas" min="0" class="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-md text-stone-900 shadow-sm focus:ring-amber-800 focus:border-amber-800">
+                    <input type="number" formControlName="minutes" placeholder="Minutos" min="0" max="59" class="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-md text-stone-900 shadow-sm focus:ring-amber-800 focus:border-amber-800">
+                  </div>
+                   <button type="button" (click)="removeStep($index)" class="absolute top-2 right-2 text-red-500 hover:text-red-700" title="Eliminar paso">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
+                  </button>
+                </div>
+             }
+             <button type="button" (click)="addStep()" class="text-sm text-amber-800 font-semibold hover:text-amber-900">+ Añadir paso</button>
+          </div>
+
+          <div class="flex items-center space-x-4 pt-2">
+            <button type="button" (click)="currentTab.set('info')" class="px-6 py-2 text-sm font-semibold text-stone-700 bg-stone-200 rounded-md hover:bg-stone-300 transition-colors">
+              Atrás
+            </button>
+            <button type="button" (click)="saveRecipe()" 
+                    [disabled]="recipeForm.invalid || isSaving()"
+                    [class]="'relative overflow-hidden px-6 py-2 text-sm font-semibold text-white rounded-md shadow-md transition-all duration-300 transform ' + 
+                         (isSaving() ? 'bg-amber-600 cursor-wait' : 'bg-amber-800 hover:bg-amber-900 hover:scale-105') + 
+                         (recipeForm.invalid ? ' !bg-stone-400 !cursor-not-allowed !scale-100' : '') +
+                         (animateSuccess() ? ' animate-vibrate' : '')">
+              
+              @if (isSaving()) {
+                <div class="absolute top-0 left-0 h-full bg-amber-900/50 animate-progress"></div>
+              }
+              <span class="relative z-10">{{ editingRecipeId() ? 'Actualizar Receta' : 'Guardar Receta' }}</span>
+            </button>
+             @if (editingRecipeId()) {
+              <button type="button" (click)="cancelEdit()" class="px-6 py-2 text-sm font-semibold text-stone-700 bg-stone-200 rounded-md hover:bg-stone-300 transition-colors">
+                Cancelar
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </form>
+  </div>
+
+  <!-- Right Panel: Table of recipes -->
+  <div class="bg-white p-8 rounded-lg shadow-md md:col-span-7">
+    <h2 class="text-2xl font-bold text-amber-900 mb-6">Listado de Recetas</h2>
+    
+    @if (!recipes().length) {
+      <div class="text-center py-10 px-4 bg-stone-50 rounded-md">
+        <p class="text-stone-600">No hay recetas guardadas. Crea una nueva usando el formulario.</p>
+      </div>
+    } @else {
+      <div class="w-full overflow-x-auto">
+        <table class="min-w-full divide-y divide-stone-200">
+          <thead class="bg-stone-100">
+            <tr>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Nombre</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Precio Venta</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Costo</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-stone-200">
+            @for (recipe of sortedRecipes(); track recipe.id) {
+              <tr class="hover:bg-stone-50 transition-colors duration-150">
+                <td class="px-6 py-4 text-sm font-medium text-stone-900">{{ recipe.name }}</td>
+                <td class="px-6 py-4 text-sm text-stone-600">${{ formatPrice(recipe.price) }}</td>
+                <td class="px-6 py-4 text-sm text-stone-600">
+                  ${{ formatPrice(calculateRecipeCost(recipe)) }}
+                </td>
+                <td class="px-6 py-4 text-sm font-medium">
+                  <div class="flex items-center space-x-3">
+                    <button (click)="startEdit(recipe)" class="text-amber-700 hover:text-amber-900" title="Editar">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
+                    </button>
+                    <button (click)="deleteRecipe(recipe.id)" class="text-red-600 hover:text-red-800" title="Eliminar">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

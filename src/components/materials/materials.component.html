@@ -1,0 +1,103 @@
+<div class="grid grid-cols-1 md:grid-cols-12 gap-12 h-full md:items-start">
+  
+  <!-- Left Panel: Form for adding/editing materials -->
+  <div class="bg-white p-8 rounded-lg shadow-md md:col-span-5">
+    <h2 class="text-2xl font-bold text-amber-900 mb-6">
+      {{ editingMaterialId() ? 'Editar Material' : 'Registrar Material' }}
+    </h2>
+
+    <form [formGroup]="materialForm" (ngSubmit)="saveMaterial()" class="space-y-6">
+      <div>
+        <label for="name" class="block text-sm font-medium text-stone-700">Nombre del Producto</label>
+        <input type="text" id="name" formControlName="name" class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+      </div>
+      
+      <div>
+        <label for="price" class="block text-sm font-medium text-stone-700">Precio ($)</label>
+        <input type="number" id="price" formControlName="price" class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+      </div>
+
+      <div>
+        <label for="grams" class="block text-sm font-medium text-stone-700">Gramos (gr)</label>
+        <input type="number" id="grams" formControlName="grams" class="mt-1 block w-full px-4 py-2 bg-stone-50 border border-stone-300 rounded-md shadow-sm focus:ring-amber-800 focus:border-amber-800 sm:text-sm text-stone-900">
+      </div>
+
+      <div class="flex items-center space-x-4 pt-2">
+        <button type="submit" 
+                [disabled]="materialForm.invalid || isSaving()" 
+                [class]="'relative overflow-hidden px-6 py-2 text-sm font-semibold text-white rounded-md shadow-md transition-all duration-300 transform ' + 
+                         (isSaving() ? 'bg-amber-600 cursor-wait' : 'bg-amber-800 hover:bg-amber-900 hover:scale-105') + 
+                         (materialForm.invalid ? ' !bg-stone-400 !cursor-not-allowed !scale-100' : '') +
+                         (animateSuccess() ? ' animate-vibrate' : '')">
+          
+          <!-- Progress bar -->
+          @if (isSaving()) {
+            <div class="absolute top-0 left-0 h-full bg-amber-900/50 animate-progress"></div>
+          }
+          
+          <span class="relative z-10">
+            {{ editingMaterialId() ? 'Actualizar' : 'Guardar' }}
+          </span>
+        </button>
+
+        @if (editingMaterialId()) {
+          <button type="button" (click)="cancelEdit()" class="px-6 py-2 text-sm font-semibold text-stone-700 bg-stone-200 rounded-md hover:bg-stone-300 transition-colors duration-300">
+            Cancelar
+          </button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <!-- Right Panel: Table of materials -->
+  <div class="bg-white p-8 rounded-lg shadow-md md:col-span-7">
+    <h2 class="text-2xl font-bold text-amber-900 mb-6">Listado de Materiales</h2>
+    
+    @if (!materials().length) {
+      <div class="text-center py-10 px-4 bg-stone-50 rounded-md">
+        <p class="text-stone-600">No hay materiales registrados. Añade uno nuevo usando el formulario.</p>
+      </div>
+    } @else {
+      <div class="w-full overflow-x-auto">
+        <table class="min-w-full divide-y divide-stone-200">
+          <thead class="bg-stone-100">
+            <tr>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Nombre</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Precio</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Gramos</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Precio / Grs</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-stone-600 uppercase tracking-wider">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-stone-200">
+            @for (material of sortedMaterials(); track material.id) {
+              <tr class="hover:bg-stone-50 transition-colors duration-150">
+                <td class="px-6 py-4 text-sm font-medium text-stone-900 break-words">{{ material.name }}</td>
+                <td class="px-6 py-4 text-sm text-stone-600">${{ formatNumber(material.price) }}</td>
+                <td class="px-6 py-4 text-sm text-stone-600">{{ formatNumber(material.grams) }} gr</td>
+                <td class="px-6 py-4 text-sm text-stone-600">
+                  ${{ formatNumber(material.price / material.grams) }}
+                </td>
+                <td class="px-6 py-4 text-sm font-medium">
+                  <div class="flex items-center space-x-3">
+                    <button (click)="startEdit(material)" class="text-amber-700 hover:text-amber-900 transition-colors duration-200" title="Editar">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" />
+                        <path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                    <button (click)="deleteMaterial(material.id)" class="text-red-600 hover:text-red-800 transition-colors duration-200" title="Eliminar">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
